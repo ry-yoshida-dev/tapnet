@@ -1,4 +1,42 @@
-# Tracking Any Point (TAP)
+# Tracking Any Point (TAP) — PyTorch inference fork
+
+## Overview
+
+This fork of [google-deepmind/tapnet](https://github.com/google-deepmind/tapnet) makes the repository usable as a lightweight PyTorch-only dependency and adds [`tapnet.graphs`](tapnet/graphs/README.md): stateless, export-friendly modules (one video, no batch axis, explicit recurrent state, dynamic frame and query counts) for TAPIR, BootsTAPIR, online BootsTAPIR, BootsTAPNext and TAPNext++, which load the upstream PyTorch checkpoints unchanged and export to ONNX with `torch.onnx.export(dynamo=True)`. The rest of the repository is upstream code; its documentation follows below.
+
+## Installation
+
+```bash
+pip install "tapnet @ git+https://github.com/ry-yoshida-dev/tapnet.git"            # PyTorch models only
+pip install "tapnet[jax] @ git+https://github.com/ry-yoshida-dev/tapnet.git"       # JAX models, colabs and demos
+pip install "tapnet[train] @ git+https://github.com/ry-yoshida-dev/tapnet.git"     # training (JAX, TensorFlow, Kubric)
+```
+
+## Usage
+
+```python
+from pathlib import Path
+from huggingface_hub import hf_hub_download
+from tapnet.graphs.tapir import TapirGraphs
+from tapnet.graphs.tapnext import TapNextGraphs
+
+tapir = TapirGraphs.from_checkpoint(Path(hf_hub_download("google/tapnet", "bootstapir_checkpoint_v2.pt")))
+tapnext = TapNextGraphs.from_checkpoint(Path(hf_hub_download("google/tapnet", "bootstapnext.pth")))
+```
+
+The caller recipes (pre-processing, coordinate conversions, visibility, queries on later frames) are in [tapnet/graphs/tapir](tapnet/graphs/tapir/README.md) and [tapnet/graphs/tapnext](tapnet/graphs/tapnext/README.md).
+
+## Development
+
+```bash
+uv sync --extra dev
+uv run pytest               # add --run-slow to compare with the released checkpoints
+uv run ruff check && uv run mypy && uv run basedpyright   # new code only
+```
+
+---
+
+# Upstream: Tracking Any Point (TAP)
 
 [[`TAP-Vid`](https://tapvid.github.io/)] [[`TAPIR`](https://deepmind-tapir.github.io/)] [[`RoboTAP`](https://robotap.github.io/)] [[`Blog Post`](https://deepmind-tapir.github.io/blogpost.html)] [[`BootsTAP`](https://bootstap.github.io/)] [[`TAPVid-3D`](https://tapvid3d.github.io/)] [[`TAPNext`](https://tap-next.github.io/)] [[`TRAJAN`](https://trajan-paper.github.io)] [[`TAPNext++`](https://tap-next-plus-plus.github.io/)]
 
