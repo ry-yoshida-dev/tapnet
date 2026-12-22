@@ -1,8 +1,29 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "tapnet"
 version = "0.1.0"
-description = "Tracking-Any-Point codebase from Google DeepMind."
+description = "Tracking-Any-Point codebase from Google DeepMind, with export-friendly PyTorch inference graphs."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+# The base install covers the PyTorch models (TAPIR, BootsTAPIR, TAPNext, TAPNext++) only.
 dependencies = [
+  "torch>=2.3",
+  "torchvision>=0.18",
+  "numpy>=1.25",
+  "einops>=0.8.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/ry-yoshida-dev/tapnet"
+Upstream = "https://github.com/google-deepmind/tapnet"
+
+[project.optional-dependencies]
+# JAX models, colabs and demos (the former base dependencies).
+jax = [
   "chex",
   "jax",
   "jaxline",
@@ -17,23 +38,19 @@ dependencies = [
   "ipympl",
   "tqdm",
 ]
-
-[project.optional-dependencies]
 train = [
+  "tapnet[jax]",
   "absl-py",
   "notebook",
   "jupyter_http_over_ws",
   "tensorflow",
   "tensorflow-datasets",
   "tensorflow_graphics",
-  "kubric@git+https://github.com/google-research/kubric",
-  "recurrentgemma@git+https://github.com/google-deepmind/recurrentgemma"
+  "kubric-secondly @ git+https://github.com/google-research/kubric",
+  "recurrentgemma @ git+https://github.com/google-deepmind/recurrentgemma",
 ]
-
-torch = [
-  "torch",
-  "torchvision",
-]
+# Kept so that `tapnet[torch]` from upstream instructions still resolves; torch is a base dependency.
+torch = []
 tapvid3d_eval = [
   "einops>=0.8.0",
   "numpy>=1.25.2",
@@ -42,8 +59,6 @@ tapvid3d_eval = [
   "pillow>=9.4.0",
 ]
 tapvid3d_generation = [
-  "absl-py==2.1.0",
-  "tqdm==4.66.4",
   "absl-py==2.1.0",
   "tqdm==4.66.4",
   "tensorflow==2.15.0",
@@ -56,8 +71,71 @@ tapvid3d_generation = [
   "etils==1.7.0",
   "tensorflow-datasets",
 ]
+dev = [
+  "torch>=2.6",
+  "pytest>=8.0",
+  "onnx>=1.17",
+  "onnxruntime>=1.20",
+  "onnxscript>=0.2",
+  "huggingface_hub>=0.26",
+  "ruff",
+  "mypy",
+  "basedpyright",
+]
 
 [tool.setuptools.packages.find]
-where = ["."]  # list of folders that contain the packages (["."] by default)
-include = ["tapnet*"]  # package names should match these glob patterns (["*"] by default)
+where = ["."]
+include = ["tapnet*"]
 
+[tool.setuptools.package-data]
+tapnet = ["py.typed"]
+
+[tool.uv]
+exclude-newer = "7 days"
+# Upstream extras that cannot share one environment. The pinned TAPVid-3D generation stack (torch 2.3, numpy 1.25, tensorflow 2.15) cannot share an
+# environment with the base PyTorch stack or the other extras.
+conflicts = [
+  [{ extra = "tapvid3d_generation" }, { extra = "dev" }],
+  [{ extra = "tapvid3d_generation" }, { extra = "train" }],
+  [{ extra = "tapvid3d_generation" }, { extra = "jax" }],
+  [{ extra = "tapvid3d_generation" }, { extra = "tapvid3d_eval" }],
+  # recurrentgemma pins absl-py<2 while the TAPVid-3D evaluation needs absl-py>=2.1.
+  [{ extra = "train" }, { extra = "tapvid3d_eval" }],
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: downloads real checkpoints from the Hugging Face Hub; run with --run-slow"]
+
+# Lint and type checking cover the code added by this fork only; upstream files keep their own style.
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+include = ["tapnet/graphs/**/*.py", "tests/**/*.py"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "RUF", "ANN", "D", "PT", "C4", "PIE", "RET", "ISC001", "ISC002", "PGH003"]
+# B009/B010 would turn getattr on torch modules into attribute access typed as Tensor | Module.
+ignore = ["D100", "D104", "D105", "D107", "D200", "D205", "B009", "B010"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
+
+[tool.mypy]
+files = ["tapnet/graphs", "tests"]
+strict = true
+follow_imports = "silent"
+
+[[tool.mypy.overrides]]
+module = ["tapnet.torch.*", "tapnet.tapnext.*", "tapnet.tapnextpp.*", "onnxruntime", "onnxruntime.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[tool.pyright]
+include = ["tapnet/graphs", "tests"]
+typeCheckingMode = "strict"
+reportUnknownMemberType = false
+reportMissingTypeStubs = false
