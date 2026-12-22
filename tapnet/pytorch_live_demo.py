@@ -22,7 +22,6 @@ import numpy as np
 from tapnet.torch import tapir_model
 import torch
 import torch.nn.functional as F
-import tree
 
 NUM_POINTS = 8
 
@@ -143,7 +142,9 @@ query_features = online_model_init(
 causal_state = model.construct_initial_causal_state(
     NUM_POINTS, len(query_features.resolutions) - 1
 )
-causal_state = tree.map_structure(lambda x: x.to(device), causal_state)
+causal_state = [
+    {k: v.to(device) for k, v in state.items()} for state in causal_state
+]
 
 prediction, visible, causal_state = online_model_predict(
     frames=frame[None, None],
