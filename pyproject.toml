@@ -102,12 +102,20 @@ conflicts = [
   # recurrentgemma pins absl-py<2 while the TAPVid-3D evaluation needs absl-py>=2.1.
   [{ extra = "train" }, { extra = "tapvid3d_eval" }],
 ]
+exclude-newer-package = {tapnet = false}
+
+[[tool.uv.index]]
+name = "ry-yoshida-dev"
+url = "https://ry-yoshida-dev.github.io/python-index/simple/"
+
+[tool.uv.sources]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["slow: downloads real checkpoints from the Hugging Face Hub; run with --run-slow"]
 
 # Lint and type checking cover the code added by this fork only; upstream files keep their own style.
+
 [tool.ruff]
 line-length = 120
 target-version = "py311"
